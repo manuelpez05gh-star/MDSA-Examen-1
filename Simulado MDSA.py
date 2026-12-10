@@ -8,62 +8,6 @@ import warnings
 import io
 
 # ==============================================================================
-# 0. CONFIGURACIÓN INICIAL, FUNCIONES AUXILIARES Y ESTILOS CSS
-# ==============================================================================
-st.set_page_config(
-    page_title="Plataforma de Simulación Actuarial",
-    page_icon="🧊",
-    layout="wide",
-    initial_sidebar_state="expanded"
-)
-
-@st.cache_data(ttl=3600, show_spinner=False)
-def descargar_datos_financieros(ticker, anios):
-    """
-    Descarga el historial de precios de cierre desde Yahoo Finance para el
-    horizonte seleccionado (1 a 5 años) y devuelve la serie de precios,
-    la serie de rendimientos diarios (%), el precio spot y las fechas.
-    """
-    tkr = yf.Ticker(ticker.strip().upper())
-    df_mkt = tkr.history(period=f"{int(anios)}y")
-    if df_mkt is None or df_mkt.empty or 'Close' not in df_mkt.columns:
-        return None, None, None, None, None
-    
-    precios_s = df_mkt['Close'].dropna()
-    if len(precios_s) < 2:
-        return None, None, None, None, None
-        
-    rendimientos_s = precios_s.pct_change().dropna() * 100.0
-    precio_spot = float(precios_s.iloc[-1])
-    fecha_inicio = precios_s.index[0].strftime('%Y-%m-%d')
-    fecha_fin = precios_s.index[-1].strftime('%Y-%m-%d')
-    return precios_s, rendimientos_s, precio_spot, fecha_inicio, fecha_fin
-
-def construir_multinomial_1d(n_trials, probs):
-    """
-    Construye una variable aleatoria discreta compatible con SciPy (pmf, cdf, ppf, rvs)
-    a partir de una distribución Multinomial(n, p) proyectada sobre el índice de sus categorías.
-    """
-    probs = np.array(probs, dtype=float)
-    probs = np.maximum(probs, 1e-6)
-    probs = probs / probs.sum()
-    
-    poly = np.array([1.0])
-    for _ in range(max(int(n_trials), 1)):
-        poly = np.convolve(poly, probs)
-        
-    xk = np.arange(len(poly), dtype=int)
-    pk = poly / poly.sum()
-    return stats.rv_discrete(name='multinomial_1d', values=(xk, pk)), probsimport streamlit as st
-import numpy as np
-import pandas as pd
-import scipy.stats as stats
-import matplotlib.pyplot as plt
-import yfinance as yf
-import warnings
-import io
-
-# ==============================================================================
 # 0. CONFIGURACIÓN INICIAL, ESTILOS Y FUNCIONES BASE
 # ==============================================================================
 st.set_page_config(page_title="Plataforma Cuantitativa & Futuros Perpetuos", page_icon="⚡", layout="wide", initial_sidebar_state="expanded")
